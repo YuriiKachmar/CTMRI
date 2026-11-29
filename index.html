@@ -4897,7 +4897,7 @@ function programHtml(){
       <div class="bkp-hint" id="bkpMsg"><b>JSON</b> — повна копія всіх даних. <b>CSV</b> — таблиця послуг для Excel. Експорт читає всю базу: кожен документ — одне читання з добового ліміту (50 000), тому перед початком програма покаже кількість.${boss ? '' : ' Експорт доступний лише Керівнику.'}</div>
       <button type="button" class="bkp-btn" disabled style="margin-top:12px;width:100%;justify-content:center">Відновити з копії (поки недоступно)</button>
       <div class="bkp-hint">Відновлення замінює поточні дані, тому його робимо окремим кроком і лише разом із перевіркою файлу копії.</div>
-    </div>`;
+    </div>${boss ? regCardHtml() : ''}`;
 }
 function logoFromFile(file){
   return new Promise((res, rej) => {
@@ -4920,6 +4920,25 @@ async function saveLogo(ov, value){
     settings = { ...(settings || {}), logo: value }; audit('update', 'settings', 'main', { logo: '…' }, { logo: value ? '…' : '' });
     $('hLogo').innerHTML = logoInner(); $('hLogo').classList.toggle('has', !!settings?.logo); ov._render();
   } catch (e){ toast('e', 'Не вдалося зберегти лого', e.code || ''); }
+}
+/* ───── Реєстраційна картка: форма → текстовий файл на пристрої. Нічого не надсилається й не зберігається в базі ───── */
+const REG_FIELDS = [
+  ['gmail', 'Gmail програми (адреса)'], ['gmailPw', 'Gmail — пароль', 1], ['phone2fa', 'Телефон для двоетапної перевірки (номер, чий)'], ['backupMail', 'Резервна адреса пошти'],
+  ['ghUser', 'GitHub — логін'], ['ghPw', 'GitHub — пароль', 1], ['fbProj', 'Firebase — проєкт', 0, 'ctmri-1'],
+  ['appPw', 'Пароль застосунку Gmail (розсилка, 16 символів)', 1], ['bossMail', 'Керівник у програмі — e-mail входу'], ['bossPw', 'Керівник у програмі — пароль', 1], ['note', 'Примітки']
+];
+const regCardHtml = () => `<div class="sect2-t">Реєстраційна картка</div><div class="sect">
+  <div class="bkp-s" style="margin-bottom:10px">Введіть дані й збережіть файл на цей пристрій. Він <b>не надсилається</b> в базу й не зберігається в програмі: після збереження форма очищається. Файл роздрукуйте, сховайте в закритому місці й не пересилайте поштою чи месенджером.</div>
+  ${REG_FIELDS.map(f => `<div class="vf" style="margin-bottom:8px"><label>${f[1]}</label><input class="in" data-reg="${f[0]}" ${f[2] ? 'data-pw="1"' : ''} type="${f[2] ? 'password' : 'text'}" autocomplete="off" value="${f[3] || ''}"></div>`).join('')}
+  <label class="bkp-hint" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="regShow"> Показати паролі</label>
+  <button type="button" class="bkp-btn" data-regsave>⬇ Зберегти картку у файл</button></div>`;
+function regCardSave(ov){
+  const v = (k) => (ov.querySelector(`[data-reg="${k}"]`)?.value || '').trim();
+  const lines = ['РЕЄСТРАЦІЙНА КАРТКА CT/MRI — тримати закритим, не пересилати', ''].concat(REG_FIELDS.map(f => `${f[1]}: ${v(f[0])}`));
+  lines.push('', 'Дата складання картки: ' + new Date().toLocaleDateString('uk-UA'));
+  mgDl(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }), 'CTMRI_registration_card.txt');
+  ov.querySelectorAll('[data-reg]').forEach(i => { i.value = REG_FIELDS.find(f => f[0] === i.dataset.reg)[3] || ''; });
+  toast('ok', 'Картку збережено у файл', 'Роздрукуйте її й приберіть файл з пристрою.');
 }
 async function saveProgram(ov, patch){
   if (profile?.role !== 'Керівник') return;
@@ -4997,6 +5016,7 @@ function openSettings(tab){
     const th = e.target.closest('[data-th]'); if (th){ applyTheme(th.dataset.th); ov._render(); }
     const pf = e.target.closest('[data-pf]'); if (pf && profile?.role === 'Керівник'){ const [k, v] = pf.dataset.pf.split(':'); saveProgram(ov, { [k]: v === '1' }); }
     if (e.target.closest('[data-bkp]')) exportDb(ov);
+    if (e.target.closest('[data-regsave]')) regCardSave(ov);
     const lp = ov.querySelector('.logo-pop');
     if (e.target.closest('[data-logo-up]')){ lp?.remove(); ov.querySelector('#logoFile').click(); }
     else if (e.target.closest('[data-logo-x]')){ lp?.remove(); saveLogo(ov, ''); }
@@ -5010,6 +5030,7 @@ function openSettings(tab){
   });
   ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('textarea[data-zk="name"]')){ e.preventDefault(); e.target.blur(); } });
   ov.addEventListener('change', async (e) => {
+    if (e.target.id === 'regShow'){ ov.querySelectorAll('[data-pw]').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; }); return; }
     if (e.target.id === 'logoFile' && e.target.files[0]){
       try { await saveLogo(ov, await logoFromFile(e.target.files[0])); } catch (er){ toast('e', 'Не вдалося обробити зображення', 'Оберіть файл PNG або JPG.'); }
       return;
