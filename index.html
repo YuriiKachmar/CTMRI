@@ -2255,7 +2255,9 @@ const arRowHtml = (a) => `<div class="z-a" data-ar="${a.id}"><span class="z-src 
 function arBlockHtml(){
   if (!can('rAuto')) return '';
   const l = arAllowed();
+  const bad = l.filter(x => x.active && x.lastStatus && x.lastStatus !== 'ok');
   return `<div class="z-auto" id="arBox"><div class="rp-h" style="font-size:var(--t-h3)">Автоматичні звіти</div><div class="rp-sub" style="margin-bottom:12px">Надсилаються на e-mail за розкладом. Програмні не видаляються — їх можна лише вимкнути.</div>
+    ${bad.length ? `<div class="al al-e" style="margin-bottom:12px"><span class="al-icon">✕</span><div><b>Автозвіт не надіслано: ${esc(bad.map(x => x.name).join('; '))}</b>Найчастіше це змінений пароль поштового акаунта програми. Що робити — інструкція «Автозвіт», розділ 5 (3 кроки). Дані й розклад не втрачено.</div></div>` : ''}
     ${ar.list === null ? '<span class="spin dk"></span>' : ar.err ? `<div class="al al-e"><span class="al-icon">✕</span><div><b>Не вдалося завантажити автозвіти</b>${esc(ar.err)}</div></div>` : l.map(arRowHtml).join('')
       || '<div class="al al-i"><span class="al-icon">i</span><div><b>Автозвітів немає</b>Додайте перший.</div></div>'}
     <button type="button" class="b" id="arAdd" style="margin-top:6px">+ Додати автозвіт</button>
