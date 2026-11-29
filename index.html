@@ -911,15 +911,49 @@ import { initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmai
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc,
          writeBatch, serverTimestamp, collection, getDocs, deleteDoc, query, where, limit, orderBy, runTransaction, onSnapshot, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ═══ Firebase — проєкт ctmri-1 ═══ */
-const firebaseConfig = {
-  apiKey: "AIzaSyDJGATp_nhlcxrHTqBvkrvmPr1mt37LtHA",
-  authDomain: "ctmri-1.firebaseapp.com",
-  projectId: "ctmri-1",
-  storageBucket: "ctmri-1.firebasestorage.app",
-  messagingSenderId: "778627196387",
-  appId: "1:778627196387:web:284f6d478e8d033ef66cd6"
+/* ═══ Firebase: налаштування проєкту. Їх не вписують у код: при першому відкритті програма просить вставити фрагмент із Firebase Console
+   (екран «Підключення до бази»), запам'ятовує його на пристрої, а на інші пристрої їх передає посилання з Налаштування → Програма ═══ */
+const CFG_KEY = 'ctmri-fbcfg';
+const CFG_KEYS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+const OWNER_CFG = {   // проєкт власника: підставляється сам лише на його адресі (yuriikachmar.github.io)
+  apiKey: "AIzaSyDJGATp_nhlcxrHTqBvkrvmPr1mt37LtHA", authDomain: "ctmri-1.firebaseapp.com", projectId: "ctmri-1",
+  storageBucket: "ctmri-1.firebasestorage.app", messagingSenderId: "778627196387", appId: "1:778627196387:web:284f6d478e8d033ef66cd6"
 };
+/** Витягує налаштування з тексту: підходить і фрагмент «const firebaseConfig = {...}» з Firebase Console, і JSON. */
+function cfgFromText(t){
+  const o = {};
+  for (const k of CFG_KEYS){ const m = String(t || '').match(new RegExp('["\']?' + k + '["\']?\\s*:\\s*["\']([^"\']+)["\']')); if (m) o[k] = m[1].trim(); }
+  return o.apiKey && o.projectId && o.appId ? o : null;
+}
+const cfgLink = (c) => location.origin + location.pathname + '#setup=' + btoa(unescape(encodeURIComponent(JSON.stringify(c)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let firebaseConfig = null;
+try {
+  const m = location.hash.match(/^#setup=([A-Za-z0-9_-]+)/);
+  if (m){
+    const c = cfgFromText(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))).replace(/([{,])\s*"/g, '$1 "'));
+    if (c) localStorage.setItem(CFG_KEY, JSON.stringify(c));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  firebaseConfig = cfgFromText(localStorage.getItem(CFG_KEY));
+} catch (e){ console.warn('cfg:', e); }
+if (!firebaseConfig && /(^|\.)yuriikachmar\.github\.io$/.test(location.hostname)) firebaseConfig = OWNER_CFG;
+if (!firebaseConfig){
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:999;background:var(--bg);overflow:auto;padding:24px 16px;font-family:inherit;color:var(--ink)';
+  box.innerHTML = `<div style="max-width:560px;margin:6vh auto 0"><div style="font-size:22px;font-weight:800;color:var(--green);margin-bottom:6px">Підключення до бази</div>
+    <p style="color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 14px">Це робиться один раз на кожному пристрої. Відкрийте Firebase Console → ⚙ Project settings → Your apps → ваш веб-застосунок, скопіюйте блок <b>firebaseConfig</b> і вставте його нижче. Або відкрийте на цьому пристрої посилання, яке дав Керівник.</p>
+    <textarea id="cfgTxt" rows="9" spellcheck="false" placeholder='const firebaseConfig = {&#10;  apiKey: "…",&#10;  authDomain: "…",&#10;  projectId: "…",&#10;  …&#10;};' style="width:100%;padding:12px 14px;border:none;border-radius:11px;background:var(--bg);box-shadow:var(--in);font:600 13px ui-monospace,Menlo,monospace;color:var(--ink);resize:vertical"></textarea>
+    <div id="cfgErr" style="color:var(--err);font-size:13px;min-height:20px;margin:8px 0"></div>
+    <button id="cfgOk" style="padding:13px 22px;border:none;border-radius:12px;background:var(--btn-main);color:#fff;font:800 14px inherit;cursor:pointer">Підключити</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('#cfgOk').onclick = () => {
+    const c = cfgFromText(box.querySelector('#cfgTxt').value);
+    if (!c) return void (box.querySelector('#cfgErr').textContent = 'Не бачу налаштувань. Вставте весь блок firebaseConfig: там мають бути apiKey, projectId та appId.');
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e){ box.querySelector('#cfgErr').textContent = 'Браузер не дозволяє зберегти налаштування (приватний режим?).'; return; }
+    location.reload();
+  };
+  throw new Error('Немає налаштувань Firebase: показано екран підключення');
+}
 const fbApp = initializeApp(firebaseConfig);
 /* сесія не зберігається між запусками (architecture_v1, розділ 4) */
 const auth = initializeAuth(fbApp, { persistence: inMemoryPersistence });
@@ -4897,7 +4931,7 @@ function programHtml(){
       <div class="bkp-hint" id="bkpMsg"><b>JSON</b> — повна копія всіх даних. <b>CSV</b> — таблиця послуг для Excel. Експорт читає всю базу: кожен документ — одне читання з добового ліміту (50 000), тому перед початком програма покаже кількість.${boss ? '' : ' Експорт доступний лише Керівнику.'}</div>
       <button type="button" class="bkp-btn" disabled style="margin-top:12px;width:100%;justify-content:center">Відновити з копії (поки недоступно)</button>
       <div class="bkp-hint">Відновлення замінює поточні дані, тому його робимо окремим кроком і лише разом із перевіркою файлу копії.</div>
-    </div>${boss ? regCardHtml() : ''}`;
+    </div>${boss ? connectHtml() + regCardHtml() : ''}`;
 }
 function logoFromFile(file){
   return new Promise((res, rej) => {
@@ -4921,9 +4955,12 @@ async function saveLogo(ov, value){
     $('hLogo').innerHTML = logoInner(); $('hLogo').classList.toggle('has', !!settings?.logo); ov._render();
   } catch (e){ toast('e', 'Не вдалося зберегти лого', e.code || ''); }
 }
+const connectHtml = () => `<div class="sect2-t">Підключення інших пристроїв</div><div class="sect">
+  <div class="bkp-s">Щоб на новому телефоні чи планшеті не вставляти налаштування вручну, скопіюйте це посилання й відкрийте його на потрібному пристрої (надішліть собі в месенджер чи листом). Вхід у програму від цього не відкривається: потрібні логін і пароль. Посилання потрібне лише раз на пристрій.</div>
+  <button type="button" class="bkp-btn" data-cfgcopy>⧉ Скопіювати посилання для підключення</button><div class="bkp-hint" id="cfgMsg"></div></div>`;
 /* ───── Реєстраційна картка: форма → текстовий файл на пристрої. Нічого не надсилається й не зберігається в базі ───── */
 const REG_FIELDS = [
-  ['gmail', 'Gmail програми (адреса)'], ['gmailPw', 'Gmail — пароль', 1], ['phone2fa', 'Телефон для двоетапної перевірки (номер, чий)'], ['backupMail', 'Резервна адреса пошти'],
+  ['appUrl', 'Адреса програми (посилання)', 0, location.origin + location.pathname], ['gmail', 'Gmail програми (адреса)'], ['gmailPw', 'Gmail — пароль', 1], ['phone2fa', 'Телефон для двоетапної перевірки (номер, чий)'], ['backupMail', 'Резервна адреса пошти'],
   ['ghUser', 'GitHub — логін'], ['ghPw', 'GitHub — пароль', 1], ['fbProj', 'Firebase — проєкт', 0, 'ctmri-1'],
   ['appPw', 'Пароль застосунку Gmail (розсилка, 16 символів)', 1], ['bossMail', 'Керівник у програмі — e-mail входу'], ['bossPw', 'Керівник у програмі — пароль', 1], ['note', 'Примітки']
 ];
@@ -5017,6 +5054,10 @@ function openSettings(tab){
     const pf = e.target.closest('[data-pf]'); if (pf && profile?.role === 'Керівник'){ const [k, v] = pf.dataset.pf.split(':'); saveProgram(ov, { [k]: v === '1' }); }
     if (e.target.closest('[data-bkp]')) exportDb(ov);
     if (e.target.closest('[data-regsave]')) regCardSave(ov);
+    if (e.target.closest('[data-cfgcopy]')){
+      const link = cfgLink(firebaseConfig), msg = ov.querySelector('#cfgMsg');
+      (navigator.clipboard?.writeText(link) || Promise.reject()).then(() => { msg.textContent = 'Посилання скопійовано.'; }, () => { msg.innerHTML = 'Не вдалося скопіювати автоматично. Виділіть і скопіюйте: <br><input class="in" readonly value="' + esc(link) + '" onfocus="this.select()">'; });
+    }
     const lp = ov.querySelector('.logo-pop');
     if (e.target.closest('[data-logo-up]')){ lp?.remove(); ov.querySelector('#logoFile').click(); }
     else if (e.target.closest('[data-logo-x]')){ lp?.remove(); saveLogo(ov, ''); }
