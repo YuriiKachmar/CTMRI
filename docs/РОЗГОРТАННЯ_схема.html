@@ -1,0 +1,165 @@
+<title>Розгортання CTMRI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Напрям: робочий маршрут із розкладкою «що, де, скільки часу». Холодний аптечний зелений + чорнильний, без декору. */
+:root{--bg:#EEF2F1;--panel:#FFFFFF;--ink:#17302B;--muted:#5E716D;--line:#D3DDDB;--accent:#1E6B4F;--accent-soft:#DDEFE6;--warn:#8A5A00;--warn-bg:#FFF1D2;--bad:#A8323A;--bad-bg:#FBE3E4;--tag:#E3E9E8;--font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--head:'Space Grotesk','Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A18;--panel:#172623;--ink:#E3EEEB;--muted:#93A8A3;--line:#2A3D39;--accent:#6FD0A3;--accent-soft:#1E3A31;--warn:#F2C46B;--warn-bg:#3A2E12;--bad:#F29AA0;--bad-bg:#40191C;--tag:#22332F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A18;--panel:#172623;--ink:#E3EEEB;--muted:#93A8A3;--line:#2A3D39;--accent:#6FD0A3;--accent-soft:#1E3A31;--warn:#F2C46B;--warn-bg:#3A2E12;--bad:#F29AA0;--bad-bg:#40191C;--tag:#22332F;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--head);font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--muted);margin:0;max-width:62ch}
+.prog{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.prog-top{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:var(--tag);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.prog button{font:inherit;font-size:12px;border:none;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0}
+/* карта маршруту */
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.map a{display:flex;gap:8px;align-items:flex-start;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.map a b{font-family:var(--head);color:var(--accent);font-size:18px;line-height:1.1}
+.map a span{font-size:13px;line-height:1.3;min-width:0}.map a small{display:block;color:var(--muted);font-size:11.5px}
+.map a.done{background:var(--accent-soft);border-color:var(--accent)}
+.phase{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:110px}
+.ph-h{display:flex;gap:14px;align-items:center;padding:16px 18px;cursor:pointer;list-style:none}
+.ph-h::-webkit-details-marker{display:none}
+.ph-n{font-family:var(--head);font-size:26px;color:var(--accent);min-width:34px}
+.ph-t{flex:1;min-width:0}.ph-t h2{font-family:var(--head);font-size:19px;margin:0;line-height:1.2}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.tag{font-size:11.5px;font-weight:600;background:var(--tag);color:var(--muted);padding:2px 8px;border-radius:6px}
+.ph-c{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.steps{padding:4px 18px 18px;display:flex;flex-direction:column;gap:2px}
+.step{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:none}
+.step input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
+.step label{display:block;cursor:pointer;min-width:0}
+.step b{font-weight:600}
+.step small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+code,.url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--tag);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.note{margin:6px 0 2px;padding:10px 12px;border-radius:9px;font-size:13.5px;background:var(--warn-bg);color:var(--warn)}
+.note.bad{background:var(--bad-bg);color:var(--bad)}
+.note b{font-weight:700}
+.done-step label{color:var(--muted)}
+.final{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.final h2{font-family:var(--head);margin:0 0 8px;font-size:19px}
+.final ul{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+@media (max-width:520px){.ph-c{display:none}.ph-h{padding:14px}.steps{padding:2px 14px 14px}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Розгортання CTMRI з нуля</h1>
+    <p class="lead">Від створення Gmail до працюючої програми на планшетах і телефонах. Орієнтовно 3–4 години з перервами. Відмічайте кроки галочками: прогрес запам'ятовується в цьому браузері.</p>
+  </header>
+
+  <div class="prog">
+    <div class="prog-top"><span id="pTxt">Виконано 0 із 0</span><button type="button" id="pReset">Скинути відмітки</button></div>
+    <div class="bar"><i id="pBar"></i></div>
+  </div>
+
+  <nav class="map" id="map" aria-label="Етапи"></nav>
+
+  <div id="phases" class="wrap" style="gap:14px"></div>
+
+  <section class="final">
+    <h2>Що тут не перевірено</h2>
+    <ul>
+      <li>Назви кнопок у Firebase, GitHub і Google можуть трохи відрізнятися від написаних: сервіси час від часу змінюють інтерфейс. Орієнтуйтесь на сенс кроку.</li>
+      <li>Повний шлях «з нуля на новому проєкті» ще жодного разу не проходили: програма працює на проєкті ctmri-1. Перший такий запуск варто робити разом із розробником.</li>
+      <li>Лист автозвіту ще не надсилався по-справжньому (див. етап 8).</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const PHASES = [
+ {t:'Окремий акаунт Google', tags:['На комп\'ютері','≈15 хв'], steps:[
+  ['Створити новий Gmail для програми','Адреса <span class="url">accounts.google.com/signup</span>. Ім\'я нейтральне, на заклад (не особисте). Цей акаунт буде і для GitHub, і для Firebase, і для надсилання автозвітів.'],
+  ['Вказати телефон і резервну адресу, які не зміняться','Номер закладу або керівника. Якщо телефон загубиться, акаунт можна не відновити.'],
+  ['Увімкнути двоетапну перевірку','Акаунт Google → Безпека → Двоетапна перевірка. Без неї не створити «пароль застосунку» для автозвітів.'],
+  ['Записати логін і пароль на папері','Це початок реєстраційної картки. Потім її зручно заповнити в програмі (етап 6).'],
+  ['!Цей акаунт не для щоденної пошти. Пароль не змінювати без потреби: після цього зупиниться розсилка автозвітів.']
+ ]},
+ {t:'GitHub: сховище коду і сайт', tags:['На комп\'ютері','≈15 хв'], steps:[
+  ['Зареєструватись на github.com цим Gmail','Логін латиницею: він потрапить в адресу програми (<code>логін.github.io/ctmri</code>). Підтвердити e-mail із листа.'],
+  ['Створити репозиторій','New repository → назва <code>ctmri</code> → Public → Create. Публічний потрібен, щоб безкоштовно працював GitHub Pages.'],
+  ['Завантажити файли програми','Add file → Upload files: <code>index.html</code>, <code>firestore.rules</code>, <code>README.md</code>, <code>TODO.md</code>, папки <code>docs</code>, <code>fonts</code>, <code>autoreport</code>, <code>.github</code>. Папка <code>.github</code> прихована: на Mac її показує Cmd+Shift+крапка, у Windows — «Показати приховані елементи». Простіше попросити розробника завантажити все командою.'],
+  ['!Репозиторій публічний: код бачать усі. Паролі, ключі сервісного акаунта й реєстраційну картку в нього <b>ніколи</b> не кладемо. Ключ Firebase у <code>index.html</code> — не пароль, захист даних дають правила бази (етап 3).']
+ ]},
+ {t:'Firebase: база, вхід, правила', tags:['На комп\'ютері','≈25 хв'], steps:[
+  ['Створити проєкт','<span class="url">console.firebase.google.com</span> → Add project → назва → Google Analytics можна вимкнути → Create. Тариф Spark (безкоштовний) діє за замовчуванням, картку не просить.'],
+  ['Додати веб-застосунок і скопіювати налаштування','⚙ Project settings → Your apps → іконка Web <code>&lt;/&gt;</code> → зареєструвати → скопіювати блок <code>firebaseConfig</code> (там apiKey, projectId тощо). Він знадобиться на етапі 4.'],
+  ['Увімкнути вхід за e-mail і паролем','Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save.'],
+  ['Дозволити адресу сайту для входу','Authentication → Settings → Authorized domains → Add domain → <code>логін.github.io</code>. Без цього вхід із сайту не працюватиме.'],
+  ['Створити базу даних','Build → Firestore Database → Create database → регіон європейський (europe-west) → режим Production → Enable.','!Регіон потім змінити не можна.'],
+  ['Вставити правила бази','Firestore → вкладка Rules → видалити весь текст → вставити вміст файлу <code>firestore.rules</code> з репозиторію → Publish.','!Без правил база або закрита для всіх, або (у тестовому режимі) відкрита всім. Обидва варіанти непридатні.']
+ ]},
+ {t:'Підключення і публікація', tags:['На комп\'ютері','≈10 хв'], steps:[
+  ['Вставити налаштування Firebase в програму','У репозиторії відкрити <code>index.html</code> → олівець → знайти <code>const firebaseConfig = {</code> (близько рядка 915) → замінити значення своїми з етапу 3 → Commit changes.'],
+  ['Увімкнути GitHub Pages','Repository → Settings → Pages → Deploy from a branch → <code>main</code> / <code>(root)</code> → Save.'],
+  ['Дочекатись адреси програми','Через 1–3 хвилини на тій самій сторінці з\'явиться адреса <code>https://логін.github.io/ctmri/</code>. Відкрити її: має з\'явитись екран входу.']
+ ]},
+ {t:'Перший запуск', tags:['У програмі','≈15 хв'], steps:[
+  ['Зареєструвати Керівника','Програма сама визначає, що база порожня, і пропонує реєстрацію. Перший користувач стає Керівником. Вказати e-mail і пароль керівника (записати в картку).'],
+  ['Пройти майстер першого запуску','Кроки: 1 Заклад (назва, адреса, e-mail, телефони) · 2 Графік закладу · 3 Налаштування зміни · 4 Пауза між дослідженнями (за замовчуванням 10 хв) · 5 Інші кроки. Кожен можна пропустити й заповнити пізніше в Налаштуваннях.'],
+  ['Вийти й увійти ще раз','Перевірка, що вхід працює з тим паролем, який ви записали.']
+ ]},
+ {t:'Налаштування Керівником', tags:['У програмі','≈1–2 год'], steps:[
+  ['Налаштування → Заклад','Лого (клік по квадрату), назва, телефони, графік.'],
+  ['Налаштування → Програма','Тема кольорів (на цьому пристрої), стовпці журналу «Оплата» й «Опис».'],
+  ['Довідники','Послуги основні й додаткові (ціни, час дослідження), пільги, типи установ, установи, лікарі, мітки.'],
+  ['Працівники й доступи','Додати працівників, призначити посади, у «Доступи» (потрібен пароль) налаштувати права.'],
+  ['Реєстраційна картка','Налаштування → Програма → внизу «Реєстраційна картка»: заповнити, зберегти файл, роздрукувати, файл прибрати з пристрою.','!Картку зберігають у закритому місці; про її місце знають щонайменше двоє людей.']
+ ]},
+ {t:'Установка на пристрої', tags:['Кожен пристрій','≈5 хв'], steps:[
+  ['iPhone і iPad (Safari)','Відкрити адресу → «Поділитися» → «На початковий екран».'],
+  ['Android (Chrome)','Меню ⋮ → «Встановити застосунок» або «Додати на головний екран».'],
+  ['Комп\'ютер (Chrome, Edge)','Значок встановлення в адресному рядку або просто закладка.'],
+  ['!Зараз у програмі немає файлу-маніфесту й власної піктограми. Тому на екрані з\'явиться ярлик-закладка з загальним значком, а не повноцінний застосунок. Це в планах: потрібно додати маніфест, піктограми й офлайн-режим.']
+ ]},
+ {t:'Автозвіти', tags:['Комп\'ютер + GitHub','≈30 хв'], steps:[
+  ['Створити пароль застосунку Gmail','Акаунт Google → Безпека → Паролі застосунків → назва CTMRI → скопіювати 16 символів.'],
+  ['Завантажити ключ сервісного акаунта','Firebase → ⚙ Project settings → Service accounts → Generate new private key → збережеться файл <code>.json</code>.'],
+  ['Додати три секрети в GitHub','Repository → Settings → Secrets and variables → Actions → New repository secret: <code>FIREBASE_SERVICE_ACCOUNT</code> (весь вміст .json), <code>SMTP_USER</code> (адреса Gmail), <code>SMTP_PASS</code> (пароль застосунку). Потім файл .json видалити з комп\'ютера.'],
+  ['Пробний запуск','Actions → «Автозвіти» → Run workflow із увімкненим «пробним запуском»: лист не надсилається, у журналі видно, що було б надіслано.'],
+  ['Тестовий лист','У програмі: Звіти → Автоматичні звіти → додати звіт на свою адресу з часом за 5–10 хв → запустити workflow без пробного режиму.','!Справжнє надсилання ще не випробуване. Деталі й відновлення після зміни пароля: файл <code>docs/АВТОЗВІТ_інструкція.md</code>.']
+ ]},
+ {t:'Резервні копії і перевірка', tags:['У програмі','≈20 хв'], steps:[
+  ['Зробити перший ручний експорт','Налаштування → Програма → «Експортувати базу зараз». Зберегти файли окремо (флешка, інший акаунт). Далі — раз на місяць.'],
+  ['Перевірити вхід з іншого пристрою','Той самий логін на планшеті й телефоні.'],
+  ['Створити тестовий візит','Журнал → новий візит із послугою, збереження, перегляд у журналі.'],
+  ['Відкрити звіт','Звіти → будь-який звіт за поточний місяць.'],
+  ['Перевірити права','Увійти лаборантом: він має бачити менше, ніж Керівник (немає «Доступи», обмежені звіти).'],
+  ['Видалити тестові дані','Видалити тестовий візит, щоб журнал був чистим.']
+ ]}
+];
+const KEY='ctmri-deploy-v1';
+let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+let total=0;
+const phHtml=PHASES.map((p,i)=>{
+  const items=p.steps.map((s,j)=>{
+    if(typeof s==='string'||s[0].startsWith('!')){const t=(typeof s==='string'?s:s[0]).slice(1);return `<div class="note ${t.startsWith('Це') ? '' : ''}"><b>Важливо.</b> ${t}</div>`}
+    total++;const id=`s${i}_${j}`;
+    return `<div class="step"><input type="checkbox" id="${id}" data-id="${id}"><label for="${id}"><b>${s[0]}</b><small>${s[1]}</small>${s[2]?`<div class="note"><b>Важливо.</b> ${s[2].slice(1)}</div>`:''}</label></div>`}).join('');
+  return `<details class="phase" id="ph${i}" open><summary class="ph-h"><span class="ph-n">${i+1}</span><div class="ph-t"><h2>${p.t}</h2><div class="tags">${p.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div></div><span class="ph-c" id="pc${i}"></span></summary><div class="steps">${items}</div></details>`}).join('');
+$('phases').innerHTML=phHtml;
+$('map').innerHTML=PHASES.map((p,i)=>`<a href="#ph${i}" data-ph="${i}"><b>${i+1}</b><span>${p.t}<small>${p.tags[1]}</small></span></a>`).join('');
+function refresh(){
+  let done=0;
+  PHASES.forEach((p,i)=>{
+    const boxes=[...document.querySelectorAll(`#ph${i} input[type=checkbox]`)];const d=boxes.filter(b=>b.checked).length;done+=d;
+    $('pc'+i).textContent=`${d} / ${boxes.length}`;
+    document.querySelector(`.map a[data-ph="${i}"]`).classList.toggle('done',d===boxes.length);
+  });
+  $('pTxt').textContent=`Виконано ${done} із ${total}`;$('pBar').style.width=(total?done/total*100:0)+'%';
+  document.querySelectorAll('.step').forEach(s=>s.classList.toggle('done-step',s.querySelector('input').checked));
+}
+document.querySelectorAll('input[data-id]').forEach(b=>{b.checked=!!st[b.dataset.id];b.addEventListener('change',()=>{st[b.dataset.id]=b.checked;save();refresh()})});
+$('pReset').onclick=()=>{st={};save();document.querySelectorAll('input[data-id]').forEach(b=>b.checked=false);refresh()};
+document.querySelectorAll('.map a').forEach(a=>a.addEventListener('click',e=>{const d=document.getElementById('ph'+a.dataset.ph);if(d)d.open=true}));
+refresh();
+</script>
